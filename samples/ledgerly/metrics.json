@@ -7,8 +7,8 @@
     "Fundwell"
   ],
   "run": {
-    "date": "2026-11-17",
-    "folder": "2026-11-17",
+    "date": "2026-12-16",
+    "folder": "2026-12-16",
     "mock": true,
     "engines_tested": [
       {
@@ -37,7 +37,7 @@
         "display_name": "Perplexity",
         "model": "perplexity/sonar",
         "search_enabled": true,
-        "verified": "2026-11-07"
+        "verified": "2026-12-16"
       }
     ],
     "engines_not_tested": [],
@@ -60,7 +60,14 @@
         "perplexity": 0
       }
     },
-    "cost_usd": 0.0
+    "cost_usd": 0.0,
+    "cost_scope": "engine answers only; excludes writing and classifier calls",
+    "cost_by_engine": {
+      "anthropic": 0.0,
+      "gemini": 0.0,
+      "openai": 0.0,
+      "perplexity": 0.0
+    }
   },
   "overall": {
     "Ledgerly": {
