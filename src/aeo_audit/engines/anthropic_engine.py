@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from aeo_audit.endpoints import base_url
 from aeo_audit.engines.base import EngineAdapter, EngineError, ParsedAnswer, dedupe
 from aeo_audit.models import Usage
 
@@ -25,7 +26,10 @@ class AnthropicEngine(EngineAdapter):
         from anthropic import AsyncAnthropic
 
         client = AsyncAnthropic(
-            api_key=self.api_key, max_retries=0, timeout=self.settings.timeout_seconds
+            api_key=self.api_key,
+            base_url=base_url("anthropic"),
+            max_retries=0,
+            timeout=self.settings.timeout_seconds,
         )
         tools: list[dict[str, Any]] = []
         if self.search_enabled:

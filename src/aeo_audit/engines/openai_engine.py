@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from aeo_audit.endpoints import base_url
 from aeo_audit.engines.base import EngineAdapter, ParsedAnswer, dedupe
 from aeo_audit.models import Usage
 
@@ -21,7 +22,10 @@ class OpenAIEngine(EngineAdapter):
         from openai import AsyncOpenAI
 
         client = AsyncOpenAI(
-            api_key=self.api_key, max_retries=0, timeout=self.settings.timeout_seconds
+            api_key=self.api_key,
+            base_url=base_url("openai"),
+            max_retries=0,
+            timeout=self.settings.timeout_seconds,
         )
         tool: dict[str, Any] = {"type": "web_search"}
         if self.settings.search.search_context_size:

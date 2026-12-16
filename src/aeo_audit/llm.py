@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 from typing import Any, Protocol, cast
 
+from aeo_audit.endpoints import base_url
+
 FALLBACK_MODELS = frozenset({"claude-opus-5-5", "claude-opus-5", "claude-fable-5-1"})
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
@@ -34,7 +36,9 @@ class ClaudeJSON:
     def __init__(self, api_key: str, model: str, effort: str = "medium") -> None:
         from anthropic import Anthropic
 
-        self.client = Anthropic(api_key=api_key, max_retries=3, timeout=180)
+        self.client = Anthropic(
+            api_key=api_key, base_url=base_url("anthropic"), max_retries=3, timeout=180
+        )
         self.model = model
         self.effort = effort
         self.input_tokens = 0
