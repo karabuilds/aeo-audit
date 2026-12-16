@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,14 @@ VALID_COMPANY: dict[str, Any] = {
     "query_count": 20,
     "fictional": True,
 }
+
+
+@pytest.fixture(autouse=True)
+def no_real_api_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never see real API keys, so a failing assertion can never print one."""
+    for name in list(os.environ):
+        if name.endswith("_API_KEY") or name.endswith("_AUTH_TOKEN"):
+            monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture

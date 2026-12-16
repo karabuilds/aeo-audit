@@ -51,6 +51,19 @@ def classify_status(status: int) -> str:
     return "client"
 
 
+def _provider_message(exc: BaseException) -> str:
+    body = getattr(exc, "body", None)
+    message = ""
+    if isinstance(body, dict):
+        inner = body.get("error", body)
+        if isinstance(inner, dict):
+            message = str(inner.get("message") or "")
+    if not message:
+        message = getattr(exc, "message", "") or ""
+    message = " ".join(str(message).split())
+    return message[:200] + ("..." if len(message) > 200 else "")
+
+
 def to_engine_error(exc: BaseException) -> EngineError:
     """Map any SDK exception to an EngineError without leaking request details."""
     if isinstance(exc, EngineError):
@@ -73,7 +86,7 @@ def to_engine_error(exc: BaseException) -> EngineError:
     ).lower()
     if any(
         word in details
-        for word in ("insufficient_quota", "credit_balance", "billing", "requires paid credits")
+        for word in ("insufficient_quota", "credit_balance", "requires paid credits")
     ):
         return EngineError(
             f"{name}: no API credit left. Add credit in the provider's billing settings.",
@@ -83,7 +96,10 @@ def to_engine_error(exc: BaseException) -> EngineError:
     if isinstance(exc, TimeoutError) or "Timeout" in name:
         return EngineError(f"{name}: request timed out", "timeout", status)
     if status is not None:
-        return EngineError(f"{name}: HTTP {status}", classify_status(status), status)
+        # Keep the provider's own explanation (never contains the key), shortened.
+        reason = _provider_message(exc)
+        suffix = f": {reason}" if reason else ""
+        return EngineError(f"{name}: HTTP {status}{suffix}", classify_status(status), status)
     if "Connection" in name or isinstance(exc, ConnectionError):
         return EngineError(f"{name}: connection failed", "network")
     return EngineError(f"{name}: {str(exc)[:200]}", "unknown")

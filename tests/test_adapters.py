@@ -180,6 +180,18 @@ def test_paid_credits_required_is_a_billing_error() -> None:
     assert err.kind == "billing" and not err.retryable
 
 
+def test_quota_message_is_shown_and_still_retried() -> None:
+    exc = _StatusError(429)
+    exc.body = {
+        "error": {
+            "message": "You exceeded your current quota, please check your plan and billing details."
+        }
+    }  # type: ignore[attr-defined]
+    err = to_engine_error(exc)
+    assert err.kind == "rate_limit" and err.retryable
+    assert "exceeded your current quota" in str(err)
+
+
 def test_refusal_is_not_retried() -> None:
     assert EngineError("declined", "refusal").retryable is False
 
