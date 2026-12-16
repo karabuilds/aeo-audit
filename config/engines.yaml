@@ -96,11 +96,12 @@ engines:
 
   perplexity:
     display_name: Perplexity
-    verified: "2026-11-07"
+    verified: "2026-12-16"
     docs:
-      - https://docs.perplexity.ai/guides/pricing
-      - https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to
+      - https://docs.perplexity.ai/docs/getting-started/pricing
       - https://docs.perplexity.ai/docs/agent-api/models
+      - https://docs.perplexity.ai/api-reference/agent-post
+      - https://docs.perplexity.ai/docs/agent-api/tools/web-search
     api_key_env: PERPLEXITY_API_KEY
     model: perplexity/sonar
     api: agent                        # Agent API (Sonar Chat Completions support ended 2026-09-27)

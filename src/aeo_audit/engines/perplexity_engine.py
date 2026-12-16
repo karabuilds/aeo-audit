@@ -1,7 +1,10 @@
 """Perplexity Agent API with Perplexity's own Sonar model and web_search.
 
-Verified 2026-11-07 against docs.perplexity.ai. Sonar Chat Completions support
-ended 2026-09-27, so this uses the Agent API (client.responses.create).
+Verified 2026-12-16 against docs.perplexity.ai (agent-post API reference, models,
+pricing). Sonar Chat Completions support ended 2026-09-27, so this uses the Agent
+API (POST /v1/agent, client.responses.create in the official SDK).
+* A model is chosen directly (not an effort-level preset), so answers come from
+  Perplexity's own grounded search model rather than another provider's model.
 * model="perplexity/sonar", tools=[{"type": "web_search"}]
 * answer: message output item, content[] of output_text (with optional annotations)
 * sources: search_results output item, results[] with "id" and "url"; [n] markers in

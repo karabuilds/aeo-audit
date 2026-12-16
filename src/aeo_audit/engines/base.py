@@ -68,9 +68,13 @@ def to_engine_error(exc: BaseException) -> EngineError:
             getattr(exc, "code", ""),
             getattr(exc, "type", ""),
             *(body.get(k, "") for k in ("code", "type") if isinstance(body, dict)),
+            str(exc)[:500],
         )
     ).lower()
-    if any(word in details for word in ("insufficient_quota", "credit_balance", "billing")):
+    if any(
+        word in details
+        for word in ("insufficient_quota", "credit_balance", "billing", "requires paid credits")
+    ):
         return EngineError(
             f"{name}: no API credit left. Add credit in the provider's billing settings.",
             "billing",

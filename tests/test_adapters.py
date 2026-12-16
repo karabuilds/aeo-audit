@@ -171,6 +171,15 @@ def test_out_of_credit_is_not_retried() -> None:
     assert "no API credit left" in str(err)
 
 
+def test_paid_credits_required_is_a_billing_error() -> None:
+    class PermissionDeniedError(Exception):
+        status_code = 403
+
+    exc = PermissionDeniedError("The Agent API requires paid credits. Add credits to unlock it.")
+    err = to_engine_error(exc)
+    assert err.kind == "billing" and not err.retryable
+
+
 def test_refusal_is_not_retried() -> None:
     assert EngineError("declined", "refusal").retryable is False
 
