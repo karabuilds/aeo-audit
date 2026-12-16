@@ -163,6 +163,14 @@ def test_error_classification(exc: Exception, kind: str, retryable: bool) -> Non
     assert err.retryable is retryable
 
 
+def test_out_of_credit_is_not_retried() -> None:
+    exc = _StatusError(429)
+    exc.code = "insufficient_quota"  # type: ignore[attr-defined]
+    err = to_engine_error(exc)
+    assert err.kind == "billing" and not err.retryable
+    assert "no API credit left" in str(err)
+
+
 def test_refusal_is_not_retried() -> None:
     assert EngineError("declined", "refusal").retryable is False
 

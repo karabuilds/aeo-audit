@@ -60,6 +60,22 @@ def to_engine_error(exc: BaseException) -> EngineError:
     if not isinstance(status, int):
         code = getattr(exc, "code", None)
         status = code if isinstance(code, int) else None
+    # Out of credit looks like a rate limit (HTTP 429) but waiting never fixes it.
+    body = getattr(exc, "body", None)
+    details = " ".join(
+        str(x)
+        for x in (
+            getattr(exc, "code", ""),
+            getattr(exc, "type", ""),
+            *(body.get(k, "") for k in ("code", "type") if isinstance(body, dict)),
+        )
+    ).lower()
+    if any(word in details for word in ("insufficient_quota", "credit_balance", "billing")):
+        return EngineError(
+            f"{name}: no API credit left. Add credit in the provider's billing settings.",
+            "billing",
+            status,
+        )
     if isinstance(exc, TimeoutError) or "Timeout" in name:
         return EngineError(f"{name}: request timed out", "timeout", status)
     if status is not None:
