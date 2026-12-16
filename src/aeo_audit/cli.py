@@ -30,7 +30,13 @@ from aeo_audit.paths import ProjectPaths, validate_slug
 from aeo_audit.queries import approve, load_queries, save_queries
 from aeo_audit.querygen import QueryGenerationError, TemplateQuestionModel, generate_queries
 from aeo_audit.reporting import ReportError, build_report
-from aeo_audit.runner import execute, find_or_create_run, latest_complete_run, plan_jobs
+from aeo_audit.runner import (
+    RunStore,
+    execute,
+    find_or_create_run,
+    latest_complete_run,
+    plan_jobs,
+)
 
 app = typer.Typer(
     name="aeo-audit",
@@ -163,6 +169,14 @@ def run(
     new: Annotated[
         bool, typer.Option("--new", help="Start a fresh run instead of resuming an incomplete one.")
     ] = False,
+    into: Annotated[
+        str | None,
+        typer.Option(
+            "--into",
+            help="Add to an existing run folder, for example 2026-12-16: retry its failed calls "
+            "or add engines, so all results share one report.",
+        ),
+    ] = None,
     max_cost: Annotated[
         float | None,
         typer.Option("--max-cost", help="Override the budget cap in config/report.yaml (USD)."),
@@ -206,9 +220,20 @@ def run(
     if not selection.engines:
         raise _fail("No engines available. Add at least one API key to .env, or use --mock.")
 
-    store, resumed = find_or_create_run(
-        paths.company_output_dir(slug), queries_hash=qf.content_hash(), mock=mock, new=new
-    )
+    if into:
+        store, resumed = RunStore(paths.company_output_dir(slug) / into), True
+        m = store.manifest()
+        if not m:
+            raise _fail(f"No run folder named {into} for {slug}.")
+        if m.get("queries_hash") != qf.content_hash() or bool(m.get("mock")) != mock:
+            raise _fail(
+                f"Run {into} used different questions or a different mode, so results would "
+                "not be comparable. Start a new run instead."
+            )
+    else:
+        store, resumed = find_or_create_run(
+            paths.company_output_dir(slug), queries_hash=qf.content_hash(), mock=mock, new=new
+        )
     existing = store.load_results()
     jobs = plan_jobs(selection.engines, qf.queries, company.runs_per_query, existing)
     total_calls = len(selection.engines) * len(qf.queries) * company.runs_per_query
@@ -261,11 +286,20 @@ def run(
         "queries_hash": qf.content_hash(),
         "mock": mock,
     }
+    # Engines from earlier sessions stay in the run; an engine run now is no longer "skipped".
+    planned = list(
+        dict.fromkeys([*manifest.get("engines_planned", []), *(e.name for e in selection.engines)])
+    )
+    skipped = {
+        k: v
+        for k, v in {**manifest.get("engines_skipped", {}), **selection.skipped}.items()
+        if k not in planned
+    }
     manifest.update(
         status="incomplete",
         runs_per_query=company.runs_per_query,
-        engines_planned=[e.name for e in selection.engines],
-        engines_skipped=selection.skipped,
+        engines_planned=planned,
+        engines_skipped=skipped,
     )
     store.write_manifest(manifest)
 
@@ -515,6 +549,7 @@ def run_all(
         engines=engines,
         mock=mock,
         new=False,
+        into=None,
         max_cost=None,
         root=root,
     )

@@ -113,3 +113,25 @@ def test_interrupted_run_resumes(project: Path) -> None:
     assert "Resuming" in result.output  # type: ignore[attr-defined]
     assert "14 calls already saved, 2 to go" in result.output  # type: ignore[attr-defined]
     assert all(r.ok for r in store.load_results().values())
+
+
+def test_into_adds_engines_to_a_completed_run(project: Path) -> None:
+    setup_project(project)
+    first = invoke(project, "--approve", "--mock", "--yes", "--engines", "openai")
+    assert first.exit_code == 0, first.output  # type: ignore[attr-defined]
+    folder = next((project / "output" / "acme").iterdir())
+    store = RunStore(folder)
+    assert store.manifest()["status"] == "complete"
+
+    second = invoke(project, "--mock", "--yes", "--engines", "perplexity", "--into", folder.name)
+    assert second.exit_code == 0, second.output  # type: ignore[attr-defined]
+    assert len(list((project / "output" / "acme").iterdir())) == 1  # same folder, no new run
+    assert store.manifest()["engines_planned"] == ["openai", "perplexity"]
+    assert {k[0] for k in store.load_results()} == {"openai", "perplexity"}
+
+
+def test_into_rejects_a_missing_folder(project: Path) -> None:
+    setup_project(project)
+    result = invoke(project, "--approve", "--mock", "--yes", "--into", "2020-01-01")
+    assert result.exit_code == 1  # type: ignore[attr-defined]
+    assert "No run folder" in result.output  # type: ignore[attr-defined]
