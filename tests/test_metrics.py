@@ -187,3 +187,13 @@ def test_consistency() -> None:
 
 def test_consistency_needs_two_runs() -> None:
     assert metrics([ans("e1", "q01", 1, [CO])], runs=1)["consistency"]["overall"] is None
+
+
+def test_cost_is_split_by_engine_and_labeled() -> None:
+    answers = [ans("e1", "q01", 1, [CO]), ans("e2", "q01", 1, [A])]
+    results = [result("e1", "q01", 1, cost=0.25), result("e1", "q02", 1, cost=0.5),
+               result("e2", "q01", 1, cost=0.125)]  # fmt: skip
+    m = metrics(answers, results, runs=1)
+    assert m["run"]["cost_usd"] == 0.88
+    assert m["run"]["cost_by_engine"] == {"e1": 0.75, "e2": 0.12}
+    assert "excludes writing and classifier" in m["run"]["cost_scope"]

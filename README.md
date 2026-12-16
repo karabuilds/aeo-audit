@@ -70,11 +70,12 @@ With the default models, a full audit (20 questions, 3 runs, 4 engines, 240 call
 
 - **Brand matching that resists false positives.** Some brand names are ordinary words, like "Chime" or "Cash App". For those names, a match only counts with supporting context: the brand's own capitalization plus a nearby product term, a mention of its domain, or a yes/no check by a low-cost classifier model. Every classifier decision is logged for review. Terms such as a parent company's name can be marked so they never count as a mention.
 - **Clean citation data.** URLs are normalized (tracking tags removed, hosts lowercased, "www." dropped), reduced to their registrable domain, and labeled as owned, competitor or third party.
-- **Cost control.** The tool shows a cost estimate and asks for confirmation before any paid call. A budget cap (default $5) blocks runs whose estimate is too high and stops a run if actual spending reaches it. `--dry-run` shows the plan without making calls.
+- **Cost control.** The tool shows a cost estimate and asks for confirmation before any paid call. A budget cap (default $5) blocks runs whose estimate is too high and stops a run if actual spending reaches it. `--dry-run` shows the plan without making calls. In `metrics.json`, `run.cost_usd` is the cost of the engine answers only, split by engine in `run.cost_by_engine`. Writing and classifier calls are not included.
 - **Resumable runs.** Every answer is saved as it arrives. An interrupted run resumes and only makes the missing calls.
 - **Reliable calls.** Each engine has its own concurrency limit, request timeout, and retries with exponential backoff and jitter for rate limits and server errors. Other client errors are not retried.
 - **Writing rules that fail the build.** Generated text and published files cannot contain em dashes or any word from a short list of banned hype words. The CI pipeline runs this check on every push.
 - **Private by default.** API keys load only from a local `.env` file and are never printed. Real company files and results are excluded from Git, so only the fictional sample is ever published.
+- **Calls go to the official APIs.** The Anthropic and OpenAI SDKs also read `ANTHROPIC_BASE_URL` and `OPENAI_BASE_URL`, which AI coding assistants and proxies often set for their own traffic. aeo-audit ignores those and uses each provider's official URL. To route audit calls through a gateway of your own, set `AEO_ANTHROPIC_BASE_URL` or `AEO_OPENAI_BASE_URL`.
 - **Mock mode.** The full pipeline runs on saved sample answers, with no keys and no cost. Mock mode only works for the fictional sample company.
 
 ## Quick start
@@ -95,6 +96,8 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[pdf]"
 playwright install chromium      # needed for PDF output only
 ```
+
+If Chromium is already installed elsewhere, for example in a container image, set `AEO_AUDIT_CHROMIUM` to its path instead. Without it, the tool tries Playwright's own browser, then `CHROME_BIN` and `CHROME_PATH`. The PDF uses a bundled copy of the Inter font ([SIL Open Font License](src/aeo_audit/report/fonts/OFL.txt)), so it opens in every PDF viewer, and a report that runs slightly long is scaled down, to no less than 85%, to fit one page.
 
 ### Mock run (no keys, no cost)
 

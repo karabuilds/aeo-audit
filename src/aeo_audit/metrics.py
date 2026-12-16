@@ -226,6 +226,10 @@ def compute_metrics(
     failed = [r for r in results if not r.ok]
     failed_by_engine = Counter(r.engine for r in failed)
     cost = [r.cost_usd for r in results if r.cost_usd is not None]
+    cost_by_engine: dict[str, float] = {}
+    for r in results:
+        if r.cost_usd is not None:
+            cost_by_engine[r.engine] = cost_by_engine.get(r.engine, 0.0) + r.cost_usd
 
     topics: list[str] = []
     for q in queries:
@@ -246,7 +250,10 @@ def compute_metrics(
                 "failed": len(failed),
                 "failed_by_engine": {e: failed_by_engine.get(e, 0) for e in engines},
             },
+            # Engine answers only. Writing and classifier calls are not included.
             "cost_usd": round(sum(cost), 2) if cost else None,
+            "cost_scope": "engine answers only; excludes writing and classifier calls",
+            "cost_by_engine": {e: round(v, 2) for e, v in sorted(cost_by_engine.items())},
         },
         "overall": brand_metrics(answers, brands, runs_per_query),
         "by_engine": {

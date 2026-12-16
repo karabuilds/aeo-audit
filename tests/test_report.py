@@ -14,7 +14,7 @@ from typer.testing import CliRunner
 from aeo_audit.classifier import CachedClassifier
 from aeo_audit.cli import app
 from aeo_audit.config import AuthorConfig, Brand, ReportConfig
-from aeo_audit.report.pdf import pdf_page_count
+from aeo_audit.report.pdf import BROWSER_ENV_VARS, has_type3_fonts, pdf_page_count
 from aeo_audit.report.render import (
     build_context,
     chart_svg,
@@ -184,7 +184,7 @@ def _chromium_available() -> bool:
     except ImportError:
         return False
     return (
-        bool(os.environ.get("AEO_AUDIT_CHROMIUM"))
+        any(os.environ.get(v) for v in BROWSER_ENV_VARS)
         or Path.home().joinpath(".cache/ms-playwright").exists()
     )
 
@@ -198,6 +198,7 @@ def test_pdf_fits_on_one_page(sample_project: Path) -> None:
     pdf = next((sample_project / "output" / "ledgerly").iterdir()) / "report.pdf"
     assert pdf.exists()
     assert pdf_page_count(pdf) == 1
+    assert not has_type3_fonts(pdf), "Type 3 fonts do not open in some PDF viewers"
 
 
 def test_committed_sample_fixtures_match_the_generator(tmp_path: Path) -> None:
